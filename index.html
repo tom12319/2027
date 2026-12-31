@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>2027 跨年直播即時監控</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b0b1a;
+      color: #fff;
+      font-family: "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #14143a;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      align-items: center;
+      border-bottom: 3px solid #ff3d8b;
+    }
+    .clock-wrap {
+      display: flex;
+      align-items: baseline;
+    }
+    #clock {
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #ffd23f;
+    }
+    label.filter {
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    #file-warn {
+      display: none;
+      background: #451a03;
+      color: #fde68a;
+      border-bottom: 1px solid #d97706;
+      padding: 8px 16px;
+      font-size: 13px;
+      text-align: center;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 12px;
+      padding: 12px;
+    }
+    .tile {
+      background: #181838;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #2a2a5a;
+      display: flex;
+      flex-direction: column;
+    }
+    .tile.live { border-color: #ff3d8b; }
+    .tile.hide { display: none; }
+    .v {
+      position: relative;
+      padding-top: 56.25%;
+      background: #000;
+    }
+    .v iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .i { padding: 10px 12px; }
+    .city {
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .city a {
+      font-size: 12px;
+      color: #8fd3ff;
+      text-decoration: none;
+      margin-left: auto;
+    }
+    .city a:hover { text-decoration: underline; }
+    .now {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffd23f;
+      margin: 6px 0 4px;
+      min-height: 26px;
+      line-height: 1.35;
+    }
+    .est-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ffb74d;
+      color: #1a1200;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .nx { font-size: 13.5px; color: #9ad; }
+    .sm { font-size: 12px; color: #94a3b8; margin-top: 5px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="clock-wrap">
+      <div id="clock">--:--:--</div>
+    </div>
+    <label class="filter"><input type="checkbox" id="only"> 只顯示有確定演出者的直播</label>
+  </header>
+  <div id="file-warn">⚠ 目前以本機檔案 (file://) 開啟，YouTube 會因安全政策阻擋內嵌播放（錯誤 153）。請雙擊資料夾內的 <b>啟動直播監控伺服器.bat</b>（透過 http://localhost:8765 開啟），即可正常顯示全部 13 台嵌入式直播。</div>
+  <div id="grid"></div>
+
+  <script src="events-data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.NYE_DATA;
+      if (!DATA || !DATA.events) {
+        document.getElementById('grid').textContent = '找不到 events-data.js';
+        return;
+      }
+
+      const BASE = Date.UTC(2026, 11, 31) - 8 * 3600 * 1000;
+
+      function extractYtId(url) {
+        if (!url) return '';
+        const m = /(?:youtu\.be\/|youtube\.com\/(?:live\/|watch\?v=|embed\/))([A-Za-z0-9_-]{6,})/.exec(url);
+        return m ? m[1] : '';
+      }
+
+      const EMBED_SI = {
+        'ARreFcj_WFk': 'tOuRVKv0a7feNzqg',
+        'CxXm4gmvFmE': 'MJ_bWZhC_9nfcutw',
+        'tE_Ggfhwon0': 'a5moZh-hvnAi95-i',
+        'sKKEEsO1cRU': 'okzAVweDss4NfONx',
+        'gPkW6v9b_Uk': '09AkhXOBFrE6U7R9',
+        'ZedaDD-tmMY': 'TVWppeiJb6kX7WMG',
+        'nKZtpu-kq9U': 'roFygii_kD1Ljaay',
+        'zPhqwstPvJU': 'iRBC8hjeR8y83A3w',
+        'QpAJGpK2OU0': 'Q17azUd83HIq6ofY',
+        'TpoWVegk_-Q': 'jhTj-GUHBRgPhbnF',
+        '0ha4RoP9cfY': '7bFmkVMMmg2Z5eJL',
+        'K40ILwr9-yk': 'F5CYAocNeqIo_F9C',
+        'reytmFj6WWA': 'tEcjR7bLJd6ohNlF'
+      };
+
+      const streams = DATA.events
+        .map(ev => ({ ev, ytId: extractYtId(ev.youtube_url) }))
+        .filter(x => x.ytId);
+
+      if (location.protocol === 'file:') {
+        document.getElementById('file-warn').style.display = 'block';
+      }
+
+      const grid = document.getElementById('grid');
+      streams.forEach((item, i) => {
+        const { ev, ytId } = item;
+        const si = EMBED_SI[ytId] ? 'si=' + EMBED_SI[ytId] + '&' : '';
+        const src = 'https://www.youtube.com/embed/' + ytId + '?' + si + 'autoplay=1&mute=1&playsinline=1';
+        const d = document.createElement('div');
+        d.className = 'tile';
+        d.id = 't' + i;
+        d.innerHTML =
+          '<div class="v">' +
+            '<iframe src="' + src + '" title="YouTube video player" frameborder="0" ' +
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+            'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
+          '</div>' +
+          '<div class="i">' +
+            '<div class="city"><span>' + ev.city + '</span>' +
+              '<a target="_blank" rel="noopener noreferrer" href="' + ev.youtube_url + '">YouTube 開啟 ↗</a>' +
+            '</div>' +
+            '<div class="now"></div>' +
+            '<div class="nx"></div>' +
+            '<div class="sm"></div>' +
+          '</div>';
+        grid.appendChild(d);
+      });
+
+      const tp = ms => new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).format(new Date(ms));
+
+      const hm = m => {
+        m = ((Math.floor(m) % 1440) + 1440) % 1440;
+        return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      };
+
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+
+      function upd() {
+        const nowMs = Date.now();
+        const n = (nowMs - BASE) / 60000;
+        document.getElementById('clock').textContent = tp(nowMs);
+        const only = document.getElementById('only').checked;
+
+        streams.forEach((item, i) => {
+          const ev = item.ev;
+          const t = document.getElementById('t' + i);
+          const nowEl = t.querySelector('.now');
+          const nxEl = t.querySelector('.nx');
+          const smEl = t.querySelector('.sm');
+
+          const slots = ev.slots || [];
+          const timed = slots.filter(s => s.precision === 'official' || s.precision === 'estimated');
+          const orderOnly = slots.filter(s => s.precision === 'order_only');
+
+          let known = false;
+          if (timed.length > 0) {
+            const cur = timed.filter(r => r.start <= n && n < r.end);
+            const nxt = timed.filter(r => r.start > n).sort((a, b) => a.start - b.start)[0];
+            known = cur.length > 0;
+            if (cur.length) {
+              nowEl.innerHTML = '▶ 現在：' + cur.map(r =>
+                (r.precision === 'estimated' ? '<span class="est-badge">估計</span>' : '') + esc(r.artist)
+              ).join('、');
+            } else {
+              const lastEnd = Math.max(...timed.map(r => r.end));
+              nowEl.textContent = n >= lastEnd ? '已公布時段已結束' : '目前無已公布的演出時段';
+            }
+            nxEl.textContent = nxt
+              ? '下一個 ' + hm(nxt.start) + '：' + (nxt.precision === 'estimated' ? '[估計] ' : '') + nxt.artist
+              : '';
+            smEl.textContent = ev.note || '';
+          } else if (orderOnly.length > 0) {
+            const minS = Math.min(...orderOnly.map(s => s.start));
+            const maxE = Math.max(...orderOnly.map(s => s.end));
+            nowEl.textContent = (n >= minS && n < maxE)
+              ? '演出中（時段未公布）'
+              : (n < minS ? '尚未開始（' + hm(minS) + ' 開演）' : '已結束');
+            nxEl.textContent = '';
+            smEl.textContent = '';
+          } else {
+            nowEl.textContent = '時段未公布';
+            nxEl.textContent = '';
+            smEl.textContent = '';
+          }
+
+          t.classList.toggle('live', known);
+          t.classList.toggle('hide', only && !known);
+        });
+      }
+
+      document.getElementById('only').onchange = upd;
+
+      setInterval(upd, 1000);
+      upd();
+    })();
+  </script>
+</body>
+</html>
