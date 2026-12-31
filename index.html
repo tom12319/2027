@@ -5,38 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>2027 跨年直播即時監控</title>
   <style>
-    :root {
-      --bg: #0b0b1a;
-      --bar: #14143a;
-      --card: #181838;
-      --border: #2a2a5a;
-      --pink: #ff3d8b;
-      --gold: #ffd23f;
-      --cyan: #8fd3ff;
-      --est: #ffb74d;
-    }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
+      width: 100%;
       max-width: 100%;
       overflow-x: hidden;
-      background: var(--bg);
+      background: #0b0b1a;
       color: #fff;
       font-family: "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
     }
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: var(--bar);
-      padding: 10px 14px;
+      z-index: 10;
+      background: rgba(20, 20, 58, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       gap: 10px 14px;
       align-items: center;
-      border-bottom: 3px solid var(--pink);
+      border-bottom: 3px solid #ff3d8b;
     }
-    .time-group {
+    .clock-group {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
@@ -46,52 +38,58 @@
       font-size: 24px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: var(--gold);
+      color: #ffd23f;
     }
     #countdown {
       font-size: 13px;
       font-weight: 600;
-      color: #fda4af;
+      color: #ff9ec4;
+      background: rgba(255, 61, 139, 0.16);
+      border: 1px solid rgba(255, 61, 139, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
       font-variant-numeric: tabular-nums;
     }
-    .controls-group {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 10px;
+      gap: 8px 12px;
       margin-left: auto;
     }
     #search {
       background: #0f102b;
       color: #fff;
       border: 1px solid #393f7a;
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 6px 10px;
-      font-size: 13px;
+      font-size: 13.5px;
       width: 190px;
-      max-width: 100%;
       font-family: inherit;
     }
-    #search::placeholder { color: #94a3b8; }
+    #search:focus {
+      outline: none;
+      border-color: #ff3d8b;
+    }
     .regions {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 5px;
     }
     .reg-btn {
-      background: #1f2247;
+      background: #1d2044;
       color: #cbd5e1;
-      border: 1px solid #393f7a;
+      border: 1px solid #363c75;
       border-radius: 999px;
       padding: 4px 10px;
       font-size: 12.5px;
       cursor: pointer;
       font-family: inherit;
     }
-    .reg-btn:hover { background: #2c3163; }
+    .reg-btn:hover { background: #292d5c; }
     .reg-btn.active {
-      background: var(--pink);
-      border-color: var(--pink);
+      background: #ff3d8b;
+      border-color: #ff3d8b;
       color: #fff;
       font-weight: 700;
     }
@@ -99,42 +97,36 @@
       font-size: 13px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       cursor: pointer;
       color: #e2e8f0;
+      user-select: none;
     }
     #file-warn {
       display: none;
       background: #451a03;
       color: #fde68a;
       border-bottom: 1px solid #d97706;
-      padding: 8px 14px;
+      padding: 8px 16px;
       font-size: 13px;
       text-align: center;
     }
-    #empty-msg {
-      display: none;
-      text-align: center;
-      color: #94a3b8;
-      padding: 36px 16px;
-      font-size: 15px;
-    }
     #grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
       gap: 12px;
       padding: 12px;
     }
     .tile {
-      background: var(--card);
+      background: #181838;
       border-radius: 10px;
       overflow: hidden;
-      border: 2px solid var(--border);
+      border: 2px solid #2a2a5a;
       display: flex;
       flex-direction: column;
       min-width: 0;
     }
-    .tile.live { border-color: var(--pink); }
+    .tile.live { border-color: #ff3d8b; }
     .tile.hide { display: none; }
     .v {
       position: relative;
@@ -152,37 +144,57 @@
     .facade {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      padding: 0;
+      background: #050510;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #090914;
+      display: block;
     }
     .facade img {
-      position: absolute;
-      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.78;
-      transition: opacity 0.2s;
+      opacity: 0.85;
+      transition: opacity 0.2s, transform 0.25s;
     }
-    .facade:hover img { opacity: 0.95; }
+    .facade:hover img {
+      opacity: 1;
+      transform: scale(1.02);
+    }
     .play-btn {
-      position: relative;
-      z-index: 2;
-      background: rgba(255, 61, 139, 0.92);
-      color: #fff;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 62px;
+      height: 44px;
+      background: rgba(255, 0, 0, 0.88);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
     }
-    .facade:hover .play-btn { transform: scale(1.04); }
+    .play-btn::after {
+      content: "";
+      display: block;
+      margin-left: 4px;
+      border-style: solid;
+      border-width: 9px 0 9px 16px;
+      border-color: transparent transparent transparent #fff;
+    }
+    .facade-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #e2e8f0;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
     .i { padding: 10px 12px; }
     .city {
       font-weight: 700;
@@ -190,35 +202,34 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
     }
     .city-actions {
       margin-left: auto;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
-    .focus-btn {
-      background: #252957;
+    .btn-focus {
+      background: #272b5c;
       color: #e2e8f0;
       border: 1px solid #43498a;
       border-radius: 5px;
       padding: 2px 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
       font-family: inherit;
     }
-    .focus-btn:hover { background: #343a78; }
-    .city a {
+    .btn-focus:hover { background: #373d7c; }
+    .yt-link {
       font-size: 12px;
-      color: var(--cyan);
+      color: #8fd3ff;
       text-decoration: none;
     }
-    .city a:hover { text-decoration: underline; }
+    .yt-link:hover { text-decoration: underline; }
     .now {
-      font-size: 16.5px;
+      font-size: 17px;
       font-weight: 700;
-      color: var(--gold);
+      color: #ffd23f;
       margin: 6px 0 4px;
       min-height: 24px;
       line-height: 1.35;
@@ -227,7 +238,7 @@
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
-      background: var(--est);
+      background: #ffb74d;
       color: #1a1200;
       padding: 1px 5px;
       border-radius: 4px;
@@ -236,66 +247,89 @@
     }
     .nx { font-size: 13px; color: #9ad; line-height: 1.4; }
     .sm { font-size: 12px; color: #94a3b8; margin-top: 4px; line-height: 1.45; }
-
-    /* Theater / Focus Modal */
-    #focus-modal {
+    #empty-msg {
+      display: none;
+      text-align: center;
+      color: #94a3b8;
+      padding: 40px 16px;
+      font-size: 15px;
+    }
+    #modal {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 50;
-      background: rgba(6, 6, 18, 0.92);
+      z-index: 100;
+      background: rgba(5, 5, 16, 0.92);
       padding: 16px;
-      overflow-y: auto;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-    #focus-modal.open { display: flex; }
-    .focus-box {
-      width: 100%;
-      max-width: 1020px;
-      background: var(--card);
-      border: 2px solid var(--pink);
+    #modal.open { display: flex; }
+    .modal-box {
+      width: min(100%, 1040px);
+      background: #14143a;
+      border: 2px solid #ff3d8b;
       border-radius: 12px;
       overflow: hidden;
     }
-    .focus-head {
+    .modal-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       padding: 10px 14px;
-      background: var(--bar);
-      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      border-bottom: 1px solid #2a2a5a;
     }
-    .focus-title { font-size: 18px; font-weight: 700; }
-    .close-focus {
-      background: var(--pink);
+    .modal-title { font-size: 17px; font-weight: 700; color: #ffd23f; }
+    .modal-close {
+      margin-left: auto;
+      background: #ff3d8b;
       color: #fff;
       border: 0;
       border-radius: 6px;
-      padding: 6px 12px;
+      padding: 4px 12px;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
     }
-    .focus-info { padding: 12px 14px; }
-
-    @media (max-width: 600px) {
+    .modal-video {
+      position: relative;
+      padding-top: 56.25%;
+      background: #000;
+    }
+    .modal-video iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .modal-info {
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+    @media (max-width: 640px) {
       header { padding: 8px 10px; gap: 8px; }
-      #clock { font-size: 21px; }
+      #clock { font-size: 20px; }
+      .toolbar { width: 100%; margin-left: 0; min-width: 0; }
       #search { width: 100%; }
-      .controls-group { width: 100%; margin-left: 0; }
+      .regions { gap: 4px; width: 100%; }
+      .reg-btn { padding: 3px 8px; font-size: 12px; }
+      #grid { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
+      .city { flex-wrap: wrap; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="time-group">
+    <div class="clock-group">
       <div id="clock">--:--:--</div>
-      <div id="countdown"></div>
+      <div id="countdown">倒數計算中…</div>
     </div>
-    <div class="controls-group">
-      <input type="search" id="search" placeholder="🔍 搜尋藝人或城市...">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="搜尋城市或藝人…" aria-label="搜尋城市或藝人">
       <div class="regions" id="regions">
         <button class="reg-btn active" data-region="全部">全部</button>
         <button class="reg-btn" data-region="北部">北部</button>
@@ -303,26 +337,22 @@
         <button class="reg-btn" data-region="南部">南部</button>
         <button class="reg-btn" data-region="東部">東部</button>
       </div>
-      <label class="filter"><input type="checkbox" id="only"> 只顯示目前有節目表的直播</label>
+      <label class="filter"><input type="checkbox" id="only"> 只顯示進行中演出</label>
     </div>
   </header>
 
-  <div id="file-warn">提示：目前以本機檔案模式開啟，部分瀏覽器可能會阻擋 YouTube 內嵌播放；若無法播放，請改用線上網址或點擊卡片右上角「YouTube 開啟 ↗」。</div>
-  <div id="empty-msg">沒有符合搜尋或篩選條件的直播場次。</div>
+  <div id="file-warn">⚠ 本機檔案模式可能因瀏覽器政策無法內嵌播放，若畫面未顯示請點卡片右上角「YouTube 開啟 ↗」。</div>
   <div id="grid"></div>
+  <div id="empty-msg">沒有符合篩選條件的直播場次。</div>
 
-  <div id="focus-modal" role="dialog" aria-modal="true">
-    <div class="focus-box">
-      <div class="focus-head">
-        <div class="focus-title" id="focus-title"></div>
-        <button class="close-focus" id="close-focus">✕ 退出放大</button>
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span class="modal-title" id="modal-title"></span>
+        <button class="modal-close" id="modal-close">關閉放大 ✕</button>
       </div>
-      <div class="v" id="focus-video"></div>
-      <div class="focus-info">
-        <div class="now" id="focus-now"></div>
-        <div class="nx" id="focus-nx"></div>
-        <div class="sm" id="focus-sm"></div>
-      </div>
+      <div class="modal-video" id="modal-video"></div>
+      <div class="modal-info" id="modal-info"></div>
     </div>
   </div>
 
@@ -344,144 +374,9 @@
         return m ? m[1] : '';
       }
 
-      if (location.protocol === 'file:') {
-        document.getElementById('file-warn').style.display = 'block';
-      }
-
-      const streams = DATA.events
-        .map(ev => {
-          const ytId = extractYtId(ev.youtube_url);
-          const searchHaystack = [
-            ev.city,
-            ev.event,
-            ev.region,
-            ...(ev.slots || []).map(s => s.artist)
-          ].join(' ').toLowerCase();
-          return { ev, ytId, searchHaystack, lastSig: '' };
-        })
-        .filter(x => x.ytId);
-
-      const grid = document.getElementById('grid');
-      const focusModal = document.getElementById('focus-modal');
-      const focusVideo = document.getElementById('focus-video');
-      let focusedIdx = -1;
-
-      function createIframe(ytId) {
-        const ifr = document.createElement('iframe');
-        ifr.src = 'https://www.youtube.com/embed/' + ytId + '?autoplay=1&playsinline=1&rel=0';
-        ifr.title = 'YouTube video player';
-        ifr.setAttribute('frameborder', '0');
-        ifr.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-        ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        ifr.allowFullscreen = true;
-        return ifr;
-      }
-
-      function resetToFacade(item) {
-        const vEl = item.vEl;
-        vEl.textContent = '';
-        const facade = document.createElement('div');
-        facade.className = 'facade';
-        const img = document.createElement('img');
-        img.src = 'https://i.ytimg.com/vi/' + item.ytId + '/hqdefault.jpg';
-        img.alt = '';
-        img.loading = 'lazy';
-        img.addEventListener('error', () => { img.style.display = 'none'; });
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'play-btn';
-        btn.textContent = '▶ 點擊載入直播';
-        facade.appendChild(img);
-        facade.appendChild(btn);
-        facade.addEventListener('click', () => {
-          vEl.textContent = '';
-          vEl.appendChild(createIframe(item.ytId));
-        });
-        vEl.appendChild(facade);
-      }
-
-      function openFocus(idx) {
-        focusedIdx = idx;
-        // Release all grid iframes to save bandwidth/CPU
-        streams.forEach(s => resetToFacade(s));
-        const item = streams[idx];
-        document.getElementById('focus-title').textContent = item.ev.city + '｜' + item.ev.event;
-        focusVideo.textContent = '';
-        focusVideo.appendChild(createIframe(item.ytId));
-        syncFocusText();
-        focusModal.classList.add('open');
-      }
-
-      function closeFocus() {
-        focusedIdx = -1;
-        focusVideo.textContent = '';
-        focusModal.classList.remove('open');
-      }
-
-      document.getElementById('close-focus').addEventListener('click', closeFocus);
-      focusModal.addEventListener('click', e => {
-        if (e.target === focusModal) closeFocus();
-      });
-
-      streams.forEach((item, i) => {
-        const { ev } = item;
-        const card = document.createElement('div');
-        card.className = 'tile';
-
-        const vEl = document.createElement('div');
-        vEl.className = 'v';
-        item.vEl = vEl;
-        resetToFacade(item);
-
-        const info = document.createElement('div');
-        info.className = 'i';
-
-        const cityRow = document.createElement('div');
-        cityRow.className = 'city';
-        const cityName = document.createElement('span');
-        cityName.textContent = ev.city;
-        cityRow.appendChild(cityName);
-
-        const actions = document.createElement('div');
-        actions.className = 'city-actions';
-
-        const fBtn = document.createElement('button');
-        fBtn.type = 'button';
-        fBtn.className = 'focus-btn';
-        fBtn.textContent = '🔍 放大';
-        fBtn.addEventListener('click', () => openFocus(i));
-        actions.appendChild(fBtn);
-
-        const ytLink = document.createElement('a');
-        ytLink.target = '_blank';
-        ytLink.rel = 'noopener noreferrer';
-        ytLink.href = ev.youtube_url;
-        ytLink.textContent = 'YouTube 開啟 ↗';
-        actions.appendChild(ytLink);
-
-        cityRow.appendChild(actions);
-
-        const nowEl = document.createElement('div');
-        nowEl.className = 'now';
-        const nxEl = document.createElement('div');
-        nxEl.className = 'nx';
-        const smEl = document.createElement('div');
-        smEl.className = 'sm';
-
-        info.appendChild(cityRow);
-        info.appendChild(nowEl);
-        info.appendChild(nxEl);
-        info.appendChild(smEl);
-
-        card.appendChild(vEl);
-        card.appendChild(info);
-        grid.appendChild(card);
-
-        item.card = card;
-        item.nowEl = nowEl;
-        item.nxEl = nxEl;
-        item.smEl = smEl;
-      });
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
 
       const tp = ms => new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
@@ -492,41 +387,189 @@
         return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
       };
 
-      let activeRegion = '全部';
-      let lastMinuteKey = -1;
+      const fmtDiff = diffMin => {
+        const mins = Math.max(1, Math.round(diffMin));
+        if (mins < 60) return '約 ' + mins + ' 分後';
+        const h = Math.floor(mins / 60);
+        const r = mins % 60;
+        return r > 0 ? '約 ' + h + ' 小時 ' + r + ' 分後' : '約 ' + h + ' 小時後';
+      };
 
-      function syncFocusText() {
-        if (focusedIdx < 0) return;
-        const item = streams[focusedIdx];
-        document.getElementById('focus-now').innerHTML = item.nowEl.innerHTML;
-        document.getElementById('focus-nx').textContent = item.nxEl.textContent;
-        document.getElementById('focus-sm').textContent = item.smEl.textContent;
+      if (location.protocol === 'file:') {
+        document.getElementById('file-warn').style.display = 'block';
       }
 
-      function updateClockAndCountdown(nowMs) {
+      const streams = DATA.events
+        .map(ev => ({ ev, ytId: extractYtId(ev.youtube_url) }))
+        .filter(x => x.ytId);
+
+      const grid = document.getElementById('grid');
+
+      function mountFacade(vEl, ytId, city) {
+        vEl.innerHTML = '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'facade';
+        btn.setAttribute('aria-label', '播放 ' + city + ' 直播');
+
+        const img = document.createElement('img');
+        img.src = 'https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg';
+        img.alt = city + ' 直播縮圖';
+        img.loading = 'lazy';
+        img.onerror = () => { img.style.display = 'none'; };
+
+        const play = document.createElement('span');
+        play.className = 'play-btn';
+
+        const hint = document.createElement('span');
+        hint.className = 'facade-hint';
+        hint.textContent = '點擊載入直播';
+
+        btn.appendChild(img);
+        btn.appendChild(play);
+        btn.appendChild(hint);
+        btn.addEventListener('click', () => mountIframe(vEl, ytId, true));
+        vEl.appendChild(btn);
+      }
+
+      function mountIframe(vEl, ytId, muted) {
+        vEl.innerHTML = '';
+        const ifr = document.createElement('iframe');
+        ifr.src = 'https://www.youtube.com/embed/' + ytId + '?autoplay=1&playsinline=1&rel=0' + (muted ? '&mute=1' : '');
+        ifr.title = 'YouTube video player';
+        ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+        ifr.allowFullscreen = true;
+        vEl.appendChild(ifr);
+      }
+
+      streams.forEach((item, i) => {
+        const { ev, ytId } = item;
+        const d = document.createElement('div');
+        d.className = 'tile';
+        d.id = 't' + i;
+
+        const vEl = document.createElement('div');
+        vEl.className = 'v';
+        mountFacade(vEl, ytId, ev.city);
+
+        const infoEl = document.createElement('div');
+        infoEl.className = 'i';
+
+        const cityRow = document.createElement('div');
+        cityRow.className = 'city';
+
+        const cityName = document.createElement('span');
+        cityName.textContent = ev.city;
+
+        const actions = document.createElement('div');
+        actions.className = 'city-actions';
+
+        const focusBtn = document.createElement('button');
+        focusBtn.type = 'button';
+        focusBtn.className = 'btn-focus';
+        focusBtn.textContent = '放大觀看';
+        focusBtn.addEventListener('click', () => openModal(i));
+
+        const ytLink = document.createElement('a');
+        ytLink.className = 'yt-link';
+        ytLink.target = '_blank';
+        ytLink.rel = 'noopener noreferrer';
+        ytLink.href = ev.youtube_url;
+        ytLink.textContent = 'YouTube 開啟 ↗';
+
+        actions.appendChild(focusBtn);
+        actions.appendChild(ytLink);
+        cityRow.appendChild(cityName);
+        cityRow.appendChild(actions);
+
+        const nowEl = document.createElement('div');
+        nowEl.className = 'now';
+        const nxEl = document.createElement('div');
+        nxEl.className = 'nx';
+        const smEl = document.createElement('div');
+        smEl.className = 'sm';
+
+        infoEl.appendChild(cityRow);
+        infoEl.appendChild(nowEl);
+        infoEl.appendChild(nxEl);
+        infoEl.appendChild(smEl);
+
+        d.appendChild(vEl);
+        d.appendChild(infoEl);
+        grid.appendChild(d);
+
+        item.tileEl = d;
+        item.vEl = vEl;
+        item.nowEl = nowEl;
+        item.nxEl = nxEl;
+        item.smEl = smEl;
+        item.lastSig = '';
+        item.searchText = '';
+      });
+
+      // Focus modal
+      const modal = document.getElementById('modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalVideo = document.getElementById('modal-video');
+      const modalInfo = document.getElementById('modal-info');
+
+      function openModal(idx) {
+        // Release all grid iframes back to thumbnails to save CPU/bandwidth
+        streams.forEach(s => {
+          if (s.vEl.querySelector('iframe')) {
+            mountFacade(s.vEl, s.ytId, s.ev.city);
+          }
+        });
+        const item = streams[idx];
+        modalTitle.textContent = item.ev.city + '｜' + item.ev.event;
+        modalInfo.textContent = item.nowEl.textContent + (item.nxEl.textContent ? '　|　' + item.nxEl.textContent : '');
+        mountIframe(modalVideo, item.ytId, false);
+        modal.classList.add('open');
+      }
+
+      function closeModal() {
+        modalVideo.innerHTML = '';
+        modal.classList.remove('open');
+      }
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+      // State for filters
+      let activeRegion = '全部';
+      let searchQuery = '';
+      let lastMinuteKey = -1;
+
+      function updateClockAndCountdown() {
+        const nowMs = Date.now();
         document.getElementById('clock').textContent = tp(nowMs);
-        const diff = NY_MS - nowMs;
+
+        const diffSec = Math.floor((NY_MS - nowMs) / 1000);
         const cdEl = document.getElementById('countdown');
-        if (diff > 0) {
-          const totalSec = Math.floor(diff / 1000);
-          const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-          const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-          const ss = String(totalSec % 60).padStart(2, '0');
-          cdEl.textContent = '距離 2027 跨年還有 ' + hh + ':' + mm + ':' + ss;
+        if (diffSec > 0) {
+          const h = Math.floor(diffSec / 3600);
+          const m = Math.floor((diffSec % 3600) / 60);
+          const s = diffSec % 60;
+          cdEl.textContent = '距 2027 跨年 ' +
+            String(h).padStart(2, '0') + ':' +
+            String(m).padStart(2, '0') + ':' +
+            String(s).padStart(2, '0');
         } else {
-          cdEl.textContent = '🎆 2027 新年快樂！';
+          cdEl.textContent = '🎉 2027 新年快樂！';
+        }
+
+        const minuteKey = Math.floor((nowMs - BASE) / 60000);
+        if (minuteKey !== lastMinuteKey) {
+          lastMinuteKey = minuteKey;
+          updateSchedule(nowMs);
         }
       }
 
-      function updateCards(force) {
-        const nowMs = Date.now();
+      function updateSchedule(nowMs) {
         const n = (nowMs - BASE) / 60000;
-        const minKey = Math.floor(n);
-        if (!force && minKey === lastMinuteKey) return;
-        lastMinuteKey = minKey;
-
         const only = document.getElementById('only').checked;
-        const query = document.getElementById('search').value.trim().toLowerCase();
         let visibleCount = 0;
 
         streams.forEach(item => {
@@ -536,94 +579,83 @@
           const orderOnly = slots.filter(s => s.precision === 'order_only');
 
           let known = false;
-          let sig = '';
-          let nowNodes = [];
+          let nowHtml = '';
           let nxText = '';
           let smText = '';
+          let searchPool = [ev.city, ev.event, ev.region];
 
           if (timed.length > 0) {
             const cur = timed.filter(r => r.start <= n && n < r.end);
             const nxt = timed.filter(r => r.start > n).sort((a, b) => a.start - b.start)[0];
             known = cur.length > 0;
             if (cur.length) {
-              nowNodes = cur.map(r => ({ est: r.precision === 'estimated', text: r.artist }));
+              nowHtml = '▶ 現在：' + cur.map(r =>
+                (r.precision === 'estimated' ? '<span class="est-badge">估計</span>' : '') + esc(r.artist)
+              ).join('、');
             } else {
               const lastEnd = Math.max(...timed.map(r => r.end));
-              nowNodes = [{ est: false, text: n >= lastEnd ? '已公布時段已結束' : '目前無已公布的演出時段', plain: true }];
+              nowHtml = n >= lastEnd ? '晚會已結束，新年快樂！' : '目前無已公布的演出時段';
             }
             if (nxt) {
-              const minsLeft = Math.max(1, Math.ceil(nxt.start - n));
-              nxText = '下一個 ' + hm(nxt.start) + '：' + (nxt.precision === 'estimated' ? '[估計] ' : '') + nxt.artist + '（約 ' + minsLeft + ' 分後）';
+              nxText = '下一個 ' + hm(nxt.start) + '（' + fmtDiff(nxt.start - n) + '）：' +
+                (nxt.precision === 'estimated' ? '[估計] ' : '') + nxt.artist;
             }
             smText = ev.note || '';
-            sig = JSON.stringify({ nowNodes, nxText, smText, known });
+            timed.forEach(r => searchPool.push(r.artist));
           } else if (orderOnly.length > 0) {
             const minS = Math.min(...orderOnly.map(s => s.start));
             const maxE = Math.max(...orderOnly.map(s => s.end));
-            const msg = (n >= minS && n < maxE)
-              ? '演出中（時段未公布）'
-              : (n < minS ? '尚未開始（' + hm(minS) + ' 開演）' : '已結束');
-            nowNodes = [{ est: false, text: msg, plain: true }];
-            sig = JSON.stringify({ nowNodes });
+            const inWin = n >= minS && n < maxE;
+            known = inWin;
+            nowHtml = inWin
+              ? '演出中（未公布個別時段）'
+              : (n < minS ? '尚未開始（' + hm(minS) + ' 開演，' + fmtDiff(minS - n) + '）' : '晚會已結束，新年快樂！');
+            orderOnly.forEach(s => {
+              if (s.artist) searchPool.push(s.artist);
+              (s.order_list || []).forEach(a => searchPool.push(a));
+            });
           } else {
-            nowNodes = [{ est: false, text: '時段未公布', plain: true }];
-            sig = JSON.stringify({ nowNodes });
+            nowHtml = '時段未公布';
+            if (ev.note) searchPool.push(ev.note);
           }
 
+          const sig = nowHtml + '|' + nxText + '|' + smText;
           if (sig !== item.lastSig) {
             item.lastSig = sig;
-            item.nowEl.textContent = '';
-            nowNodes.forEach((part, idx) => {
-              if (idx === 0 && !part.plain) {
-                item.nowEl.appendChild(document.createTextNode('▶ 現在：'));
-              } else if (idx > 0) {
-                item.nowEl.appendChild(document.createTextNode('、'));
-              }
-              if (part.est) {
-                const badge = document.createElement('span');
-                badge.className = 'est-badge';
-                badge.textContent = '估計';
-                item.nowEl.appendChild(badge);
-              }
-              item.nowEl.appendChild(document.createTextNode(part.text));
-            });
+            item.nowEl.innerHTML = nowHtml;
             item.nxEl.textContent = nxText;
             item.smEl.textContent = smText;
           }
 
+          item.searchText = searchPool.join(' ').toLowerCase();
           const matchRegion = activeRegion === '全部' || ev.region === activeRegion;
-          const matchSearch = !query || item.searchHaystack.includes(query);
+          const matchSearch = !searchQuery || item.searchText.includes(searchQuery);
           const matchOnly = !only || known;
           const show = matchRegion && matchSearch && matchOnly;
 
-          item.card.classList.toggle('live', known);
-          item.card.classList.toggle('hide', !show);
+          item.tileEl.classList.toggle('live', known);
+          item.tileEl.classList.toggle('hide', !show);
           if (show) visibleCount++;
         });
 
         document.getElementById('empty-msg').style.display = visibleCount === 0 ? 'block' : 'none';
-        syncFocusText();
       }
 
-      document.getElementById('only').addEventListener('change', () => updateCards(true));
-      document.getElementById('search').addEventListener('input', () => updateCards(true));
-      document.querySelectorAll('.reg-btn').forEach(btn => {
+      document.getElementById('only').addEventListener('change', () => updateSchedule(Date.now()));
+      document.getElementById('search').addEventListener('input', e => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        updateSchedule(Date.now());
+      });
+      document.querySelectorAll('#regions .reg-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           activeRegion = btn.getAttribute('data-region');
-          document.querySelectorAll('.reg-btn').forEach(b => b.classList.toggle('active', b === btn));
-          updateCards(true);
+          document.querySelectorAll('#regions .reg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateSchedule(Date.now());
         });
       });
 
-      function tick() {
-        const nowMs = Date.now();
-        updateClockAndCountdown(nowMs);
-        updateCards(false);
-      }
-
-      setInterval(tick, 1000);
-      updateClockAndCountdown(Date.now());
-      updateCards(true);
+      setInterval(updateClockAndCountdown, 1000);
+      updateClockAndCountdown();
     })();
   </script>
 </body>
